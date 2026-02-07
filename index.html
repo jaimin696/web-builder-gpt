@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Website Builder</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+  />
+
+  <style>
+    body {
+      min-height: 100dvh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    .loader {
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+
+<body class="font-sans antialiased">
+
+<div class="flex flex-1 overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar"
+    class="w-64 bg-slate-900 border-r border-slate-800 hidden md:flex flex-col flex-shrink-0">
+    
+    <div class="p-4 border-b border-slate-800">
+      <h1 class="text-lg font-bold text-white mb-4">
+        <i class="fa-solid fa-wand-magic-sparkles text-blue-500 mr-2"></i>
+        AI Builder
+      </h1>
+      <button onclick="resetProject()"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus"></i> New Project
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-2">
+      <div class="text-xs text-slate-500 uppercase font-bold px-2 py-2">History</div>
+      <div id="historyItems" class="space-y-1">
+        <div class="text-sm text-slate-600 px-2 italic">No history yet.</div>
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-slate-800">
+      <button onclick="toggleSettings()"
+        class="flex items-center text-slate-400 hover:text-white w-full p-2 hover:bg-slate-800 rounded-md">
+        <i class="fa-solid fa-gear mr-3"></i> Settings
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col min-w-0 bg-slate-950">
+
+    <!-- HEADER -->
+    <header class="h-14 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4">
+      <button class="md:hidden text-slate-400" onclick="toggleSidebar()">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <div class="bg-slate-800 p-1 rounded-lg flex text-xs">
+        <button id="btnPreview" onclick="switchView('preview')"
+          class="px-3 py-1.5 bg-slate-700 text-white rounded-md">Preview</button>
+        <button id="btnCode" onclick="switchView('code')"
+          class="px-3 py-1.5 text-slate-400 rounded-md">Code</button>
+      </div>
+
+      <button onclick="downloadCode()" class="text-slate-400 hover:text-blue-400">
+        <i class="fa-solid fa-download text-lg"></i>
+      </button>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="flex-1 relative overflow-hidden bg-white">
+
+      <div id="previewPane" class="absolute inset-0">
+        <iframe id="previewFrame" class="w-full h-full border-none"
+          sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+        <div id="emptyState"
+          class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-slate-400">
+          <i class="fa-solid fa-code text-6xl mb-4 opacity-50"></i>
+          <p>Describe a website to build it.</p>
+        </div>
+      </div>
+
+      <div id="codePane"
+        class="absolute inset-0 hidden bg-[#1e1e1e] overflow-auto">
+        <pre id="codeDisplay"
+          class="text-sm font-mono text-green-400 p-4"></pre>
+      </div>
+
+      <div id="loaderOverlay"
+        class="absolute inset-0 hidden bg-black/50 flex items-center justify-center">
+        <div class="bg-slate-800 p-6 rounded-xl flex flex-col items-center">
+          <div class="loader mb-3"></div>
+          <span class="text-white">Generating Code...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 border-t border-slate-800 p-4">
+      <div class="max-w-4xl mx-auto relative">
+        <textarea id="promptInput"
+          class="w-full bg-slate-800 text-white rounded-xl p-3 pr-12 resize-none"
+          rows="1"
+          placeholder="Describe your website..."
+          onkeydown="handleEnter(event)"></textarea>
+        <button onclick="generateSite()"
+          class="absolute right-2 bottom-2 bg-blue-600 text-white w-8 h-8 rounded-lg">
+          <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal"
+  class="fixed inset-0 hidden bg-black/80 flex items-center justify-center p-4">
+  <div class="bg-slate-900 rounded-xl w-full max-w-md border border-slate-700">
+    <div class="p-4 border-b border-slate-800 flex justify-between">
+      <h2 class="font-bold">API Settings</h2>
+      <button onclick="toggleSettings()">✕</button>
+    </div>
+
+    <div class="p-6 space-y-4">
+      <input id="settingKey" type="password"
+        placeholder="OpenRouter API Key"
+        class="w-full bg-slate-800 p-2 rounded" />
+
+      <input id="settingModel" type="text"
+        value="deepseek/deepseek-r1:free"
+        class="w-full bg-slate-800 p-2 rounded" />
+    </div>
+
+    <div class="p-4 text-right">
+      <button onclick="saveSettings()"
+        class="bg-blue-600 px-4 py-2 rounded">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+const SYSTEM_PROMPT =
+  "You are an expert frontend developer. Output ONLY a complete HTML file.";
+
+let currentCode = "";
+
+const el = {
+  frame: document.getElementById("previewFrame"),
+  code: document.getElementById("codeDisplay"),
+  prompt: document.getElementById("promptInput"),
+  empty: document.getElementById("emptyState"),
+  loader: document.getElementById("loaderOverlay"),
+  modal: document.getElementById("settingsModal"),
+};
+
+function toggleSidebar() {
+  const s = document.getElementById("sidebar");
+  s.classList.toggle("hidden");
+  s.classList.toggle("absolute");
+  s.classList.toggle("z-50");
+}
+
+function toggleSettings() {
+  el.modal.classList.toggle("hidden");
+}
+
+function saveSettings() {
+  localStorage.setItem("api_key", document.getElementById("settingKey").value);
+  localStorage.setItem("model", document.getElementById("settingModel").value);
+  toggleSettings();
+}
+
+function switchView(view) {
+  document.getElementById("previewPane").classList.toggle("hidden", view !== "preview");
+  document.getElementById("codePane").classList.toggle("hidden", view !== "code");
+}
+
+function handleEnter(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    generateSite();
+  }
+}
+
+async function generateSite() {
+  const prompt = el.prompt.value.trim();
+  const key = localStorage.getItem("api_key");
+  const model = localStorage.getItem("model");
+
+  if (!prompt || !key) return toggleSettings();
+
+  el.loader.classList.remove("hidden");
+  el.empty.classList.add("hidden");
+
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${key}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: prompt }
+      ]
+    })
+  });
+
+  const data = await res.json();
+  currentCode = data.choices[0].message.content.trim();
+
+  el.frame.srcdoc = currentCode;
+  el.code.textContent = currentCode;
+  el.prompt.value = "";
+  el.loader.classList.add("hidden");
+}
+
+function resetProject() {
+  currentCode = "";
+  el.frame.srcdoc = "";
+  el.code.textContent = "";
+  el.empty.classList.remove("hidden");
+}
+
+function downloadCode() {
+  if (!currentCode) return;
+  const blob = new Blob([currentCode], { type: "text/html" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "index.html";
+  a.click();
+}
+</script>
+
+</body>
+</html>
